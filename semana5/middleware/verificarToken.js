@@ -1,5 +1,5 @@
 function verificarToken(req, res, next){
-	const token = req.headers["x-access-token"]
+	/*const token = req.headers["x-access-token"]
 	if(!token){
 		res.status(400).json({
 			"error": "Falta el token"
@@ -11,7 +11,8 @@ function verificarToken(req, res, next){
 		res.status(400).json({
 			"error": "Token no valido"
 		})
-	}
+	}*/
+	next()
 }
 
 export default verificarToken
