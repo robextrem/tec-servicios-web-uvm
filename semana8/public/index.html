@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Semana 8 — CRUD de usuarios</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f6f4ef;
+      color: #1f2937;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    main { max-width: 640px; margin: 0 auto; }
+    h1 { font-size: 24px; color: #17324d; margin-bottom: 4px; }
+    .sub { color: #6b7280; font-size: 13px; margin-bottom: 28px; }
+    .sub code { background: #fff; padding: 1px 6px; border: 1px solid #ddd6cb; border-radius: 4px; font-size: 12px; }
+    section { background: #fff; border: 1px solid #ddd6cb; border-radius: 10px; padding: 20px 24px; margin-bottom: 20px; }
+    h2 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: #c75047; margin-bottom: 14px; }
+    form { display: flex; gap: 10px; flex-wrap: wrap; }
+    input {
+      flex: 1; min-width: 140px; padding: 9px 12px; font-size: 14px;
+      border: 1px solid #ddd6cb; border-radius: 6px; background: #fff;
+    }
+    input:focus { outline: 2px solid #c75047; border-color: transparent; }
+    button {
+      padding: 9px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+      border: none; border-radius: 6px; background: #c75047; color: #fff;
+    }
+    button:hover { background: #a64038; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 9px 8px; font-size: 14px; }
+    th { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b7280; border-bottom: 1px solid #ddd6cb; }
+    tr + tr td { border-top: 1px solid #eee9df; }
+    .acciones { display: flex; gap: 6px; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-del { background: transparent; color: #c75047; border: 1px solid #c75047; }
+    .btn-del:hover { background: #c75047; color: #fff; }
+    .btn-edit { background: #17324d; }
+    .vacio { color: #6b7280; font-size: 14px; padding: 12px 0; }
+    #msg { font-size: 13px; margin-top: 10px; min-height: 18px; }
+    #msg.ok { color: #15803d; }
+    #msg.error { color: #c75047; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Semana 8 — CRUD de usuarios</h1>
+    <p class="sub">Express + MySQL con <code>mysql2</code> y placeholders <code>?</code> parametrizados</p>
+
+    <section>
+      <h2>Crear / editar usuario</h2>
+      <form id="form">
+        <input type="hidden" id="id" value="">
+        <input type="text" id="nombre" placeholder="Nombre" required>
+        <input type="email" id="email" placeholder="Email" required>
+        <button type="submit" id="btnSubmit">Crear</button>
+      </form>
+      <p id="msg"></p>
+    </section>
+
+    <section>
+      <h2>Usuarios</h2>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Nombre</th><th>Email</th><th></th></tr>
+        </thead>
+        <tbody id="lista"></tbody>
+      </table>
+      <p id="vacio" class="vacio" style="display:none">Sin usuarios — crea el primero arriba.</p>
+    </section>
+  </main>
+
+  <script>
+    const $ = (sel) => document.querySelector(sel);
+    const msg = $('#msg');
+
+    function aviso(texto, esError) {
+      msg.textContent = texto;
+      msg.className = esError ? 'error' : 'ok';
+      setTimeout(() => { msg.textContent = ''; }, 2500);
+    }
+
+    async function cargar() {
+      const usuarios = await fetch('/usuarios').then(r => r.json());
+      $('#vacio').style.display = usuarios.length ? 'none' : 'block';
+      $('#lista').innerHTML = usuarios.map(u => `
+        <tr>
+          <td>${u.id}</td>
+          <td>${u.nombre}</td>
+          <td>${u.email}</td>
+          <td class="acciones">
+            <button class="btn-sm btn-edit" onclick="editar(${u.id}, '${u.nombre.replace(/'/g, "\\'")}', '${u.email}')">Editar</button>
+            <button class="btn-sm btn-del" onclick="borrar(${u.id})">Borrar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function editar(id, nombre, email) {
+      $('#id').value = id;
+      $('#nombre').value = nombre;
+      $('#email').value = email;
+      $('#btnSubmit').textContent = 'Actualizar';
+    }
+
+    async function borrar(id) {
+      const res = await fetch(`/usuarios/${id}`, { method: 'DELETE' });
+      aviso(res.status === 204 ? 'Usuario borrado' : 'No se pudo borrar', res.status !== 204);
+      cargar();
+    }
+
+    $('#form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = $('#id').value;
+      const body = JSON.stringify({ nombre: $('#nombre').value, email: $('#email').value });
+      const res = await fetch(id ? `/usuarios/${id}` : '/usuarios', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+      if (res.ok) {
+        aviso(id ? 'Usuario actualizado' : 'Usuario creado', false);
+        $('#form').reset();
+        $('#id').value = '';
+        $('#btnSubmit').textContent = 'Crear';
+      } else {
+        aviso('Error al guardar', true);
+      }
+      cargar();
+    });
+
+    cargar();
+  </script>
+</body>
+</html>
